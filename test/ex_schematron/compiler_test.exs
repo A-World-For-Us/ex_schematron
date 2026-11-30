@@ -203,4 +203,33 @@ defmodule ExSchematron.CompilerTest do
       sch |> Sch.parse!() |> Compiler.build_body!()
     end
   end
+
+  @tag :tmp_dir
+  test "rules whose test is always true compile without type warnings", %{tmp_dir: tmp_dir} do
+    sch_path = Path.join(tmp_dir, "always_true.sch")
+
+    File.write!(sch_path, """
+    <schema xmlns="http://purl.oclc.org/dsdl/schematron" queryBinding="xslt2">
+      <pattern id="P-CONST">
+        <rule context="Invoice">
+          <assert test="." id="ALWAYS-1">Never reported.</assert>
+          <report test="." id="ALWAYS-2">Always reported.</report>
+        </rule>
+      </pattern>
+    </schema>
+    """)
+
+    source_path = Path.join(tmp_dir, "always_true.ex")
+
+    File.write!(source_path, """
+    defmodule ExSchematron.CompilerTest.AlwaysTrue do
+      use ExSchematron, sch: #{inspect(sch_path)}
+    end
+    """)
+
+    # The type checker only runs when modules go through the parallel compiler, as in a Mix project,
+    # not on `Module.create/3`, so this compiles a source file the way a user's project would.
+    assert {:ok, _modules, %{compile_warnings: [], runtime_warnings: []}} =
+             Kernel.ParallelCompiler.compile([source_path], return_diagnostics: true)
+  end
 end
