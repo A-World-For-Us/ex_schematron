@@ -180,6 +180,9 @@ defmodule ExSchematron.SchTest do
 
       http = write!(dir, "http.sch", String.replace(@minimal, "<title>Titre</title>", "<include href='http://x/a.sch'/>"))
       assert_raise Sch.Error, ~r/only relative and file: URIs/, fn -> Sch.parse_file!(http) end
+
+      malformed = write!(dir, "malformed.sch", String.replace(@minimal, "<title>Titre</title>", "<include href='100%.sch'/>"))
+      assert_raise Sch.Error, ~r/malformed percent-escape/, fn -> Sch.parse_file!(malformed) end
     end
 
     test "document() in a file included from another directory raises", %{tmp_dir: dir} do

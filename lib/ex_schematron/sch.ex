@@ -307,10 +307,20 @@ defmodule ExSchematron.Sch do
   # An href is a URI reference, not a file path.
   defp href_path(href) do
     case URI.parse(href) do
-      %URI{scheme: nil} -> URI.decode(href)
-      %URI{scheme: "file", host: host, path: path} when host in [nil, "", "localhost"] -> URI.decode(path)
+      %URI{scheme: nil} -> decode_href!(href, href)
+      %URI{scheme: "file", host: host, path: path} when host in [nil, "", "localhost"] -> decode_href!(path, href)
       _other -> raise Error, message: "include #{inspect(href)}: only relative and file: URIs are supported"
     end
+  end
+
+  # A malformed percent-escape is refused up front: depending on the Elixir
+  # version, URI.decode/1 either raises an ArgumentError or keeps it verbatim.
+  defp decode_href!(encoded, href) do
+    if Regex.match?(~r/%(?![0-9A-Fa-f]{2})/, encoded) do
+      raise Error, message: "include #{inspect(href)}: malformed percent-escape"
+    end
+
+    URI.decode(encoded)
   end
 
   # An XPath attribute. The compiler resolves document() against the main
