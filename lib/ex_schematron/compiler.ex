@@ -229,8 +229,8 @@ defmodule ExSchematron.Compiler do
       end
 
     case check.type do
-      :assert -> quote do: if(XP.ebv(unquote(test_expr)), do: nil, else: unquote(violation))
-      :report -> quote do: if(XP.ebv(unquote(test_expr)), do: unquote(violation), else: nil)
+      :assert -> quote generated: true, do: if(XP.ebv(unquote(test_expr)), do: nil, else: unquote(violation))
+      :report -> quote generated: true, do: if(XP.ebv(unquote(test_expr)), do: unquote(violation), else: nil)
     end
   end
 
