@@ -117,6 +117,30 @@ defmodule ExSchematron.SchTest do
       assert schema.included_files == [Path.join(dir, "subdir/rule.sch"), Path.join(dir, "subdir/assert.sch")]
     end
 
+    test "an xsl:function reads its included children from their own file", %{tmp_dir: dir} do
+      xsl = ~s(xmlns:xsl="http://www.w3.org/1999/XSL/Transform")
+      write!(dir, "param.sch", ~s|<xsl:param #{xsl} name="code"/>|)
+      write!(dir, "variable.sch", ~s|<xsl:variable #{xsl} name="upper" select="upper-case($code)"/>|)
+      write!(dir, "sequence.sch", ~s|<xsl:sequence #{xsl} select="$upper = 'EUR'"/>|)
+
+      path =
+        write!(dir, "main.sch", """
+        <schema xmlns="http://purl.oclc.org/dsdl/schematron" #{xsl} queryBinding="xslt2">
+          <xsl:function name="u:is-eur">
+            <include href="param.sch"/>
+            <include href="variable.sch"/>
+            <include href="sequence.sch"/>
+          </xsl:function>
+        </schema>
+        """)
+
+      assert [%Sch.Function{} = function] = Sch.parse_file!(path).functions
+      assert function.unsupported == nil
+      assert function.params == [{nil, "code"}]
+      assert function.bindings == [{{nil, "upper"}, "upper-case($code)"}]
+      assert function.result == "$upper = 'EUR'"
+    end
+
     test "raises on an include cycle", %{tmp_dir: dir} do
       write!(dir, "a.sch", ~s(<pattern xmlns="http://purl.oclc.org/dsdl/schematron"><include href="b.sch"/></pattern>))
       write!(dir, "b.sch", ~s(<rule xmlns="http://purl.oclc.org/dsdl/schematron" context="/"><include href="a.sch"/></rule>))

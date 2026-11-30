@@ -220,18 +220,20 @@ defmodule ExSchematron.Sch do
 
   defp parse_function(source, function_element) do
     name = parse_var_name(attr!(source, function_element, "name"))
-    children = for {_source, element} <- element_children(source, function_element), do: element
+    # Each child keeps the source it was read from: an included child's node
+    # ids and attributes belong to the included document, not this one.
+    children = element_children(source, function_element)
 
     {params, body} =
-      Enum.split_while(children, fn element -> element.name == {@xsl_ns, "param"} end)
+      Enum.split_while(children, fn {_source, element} -> element.name == {@xsl_ns, "param"} end)
 
     # The arity is what a call is checked against, so it is kept even when the
     # rest of the declaration is not understood.
     arity = length(params)
 
     try do
-      param_names = Enum.map(params, fn param -> parse_var_name(attr!(source, param, "name")) end)
-      {bindings, result} = parse_function_body(source, name, body, [])
+      param_names = Enum.map(params, fn {source, param} -> parse_var_name(attr!(source, param, "name")) end)
+      {bindings, result} = parse_function_body(name, body, [])
       %Function{name: name, params: param_names, bindings: bindings, result: result}
     rescue
       error in Error ->
@@ -239,17 +241,17 @@ defmodule ExSchematron.Sch do
     end
   end
 
-  defp parse_function_body(source, function_name, [%Xml.Node{name: {@xsl_ns, "variable"}} = element | rest], bindings) do
+  defp parse_function_body(function_name, [{source, %Xml.Node{name: {@xsl_ns, "variable"}} = element} | rest], bindings) do
     binding = {parse_var_name(attr!(source, element, "name")), xpath_attr!(source, element, "select")}
-    parse_function_body(source, function_name, rest, [binding | bindings])
+    parse_function_body(function_name, rest, [binding | bindings])
   end
 
-  defp parse_function_body(source, _function_name, [%Xml.Node{name: {@xsl_ns, "sequence"}} = element], bindings) do
+  defp parse_function_body(_function_name, [{source, %Xml.Node{name: {@xsl_ns, "sequence"}} = element}], bindings) do
     {Enum.reverse(bindings), xpath_attr!(source, element, "select")}
   end
 
-  defp parse_function_body(_source, function_name, remaining, _bindings) do
-    shape = for element <- remaining, do: element.name
+  defp parse_function_body(function_name, remaining, _bindings) do
+    shape = for {_source, element} <- remaining, do: element.name
 
     raise Error,
       message:
