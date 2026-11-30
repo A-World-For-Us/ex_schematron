@@ -12,7 +12,9 @@ Compilation raises on any XPath construct or Schematron form it does not
 support: a new schematron version that introduces something new fails the build
 instead of silently skipping checks. Only the `xsl:function`s the rules actually
 call are compiled: a helper no rule reaches may use any form, since it cannot
-hide a check.
+hide a check. Functions are told apart by name only, not by arity: of several
+`xsl:function`s sharing a name, all are compiled once the name is called, but
+only the last declared can be called -- a call with another arity raises.
 
 ## Usage
 
@@ -113,7 +115,7 @@ rewrites the manifest and prints the score and every non-conforming testcase.
 | Rule order and abstract rules | 2/3 | Abstract rules unsupported. |
 | Patterns | 0/3 | Abstract patterns (`<param>`) unsupported. `<pattern documents="...">` is silently ignored -- the one place the library skips a check without saying so. |
 | Phases | 0/2 | `defaultPhase` raises; validating under a named phase has no API. |
-| `include` / `extends` fixup | 2/4 | `include` is resolved and nested, each href relative to its own file (`parse_file!/1` only; fragment hrefs raise). `document()` in a file included from another directory raises: it is not re-based. `extends` is not implemented. |
+| `include` / `extends` fixup | 2/4 | `include` is resolved and nested, each href relative to its own file (`parse_file!/1` only; fragment hrefs raise). `document()` in a file included from another directory raises: it is not re-based. That check matches the attribute text, so it also trips on `document(` inside a string literal and misses a `Q{...}document(` call. Malformed percent-escapes in an href raise. `extends` is not implemented. |
 | `xsl:key` | 0/2 | Schema-level `xsl:key` unsupported. |
 | SVRL output | 3/7 | `diagnostics` and `properties` unsupported; `validate/1` returns verdict maps, not an SVRL report. |
 
