@@ -6,6 +6,10 @@ defmodule ExSchematron.XRechnungTest do
   helper functions no rule calls, some with bodies this library does not
   support, and a function reading a global (xr:checkIBAN reads
   $XR-IBAN-REGEX from common.sch).
+
+  The oracle pair xrechnung_cii replays it against Saxon on mutants of the
+  KoSIT test suite invoices; these tests pin the rules that depend on the
+  include and on xr:checkIBAN with small hand-written invoices.
   """
   use ExUnit.Case, async: true
 

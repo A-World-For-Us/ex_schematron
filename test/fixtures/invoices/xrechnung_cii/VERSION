@@ -1,0 +1,21 @@
+KoSIT XRechnung test suite
+https://github.com/itplr-kosit/xrechnung-testsuite
+
+release: v2026-08-31 (XRechnung 3.0.2), asset xrechnung-3.0.2-testsuite-2026-08-31.zip
+commit:  44c3905c69ca236aa3b94c04be1b7e9bd066ba03
+sha256:  1e81ef7563e0fa04c0e0b0631318a7e0843a3c0beb57d83ef95ac0c4a095e3d7
+
+Copied verbatim from instances/ in the release zip, flattened (file names do
+not collide). Apache-2.0, see LICENSE.
+
+Of its 41 CII (*_uncefact.xml) instances, kept: the 25 under 40 KB, and
+standard/03.05a-INVOICE_uncefact.xml, the smallest of the larger ones whose
+mutants exercise BR-DE-20 (IBAN), BR-DE-30/31 (direct debit) and
+PEPPOL-EN16931-R061. The larger instances mostly differ by a base64
+attachment: measured with this library's validator, the whole set makes no
+other rule fail than the kept ones do, for twice the mutants.
+
+  standard/            01.01a-01.14a, 01.17a-01.21a, 03.03a, 03.05a, 03.06a
+  extension/           04.05a
+  technical-cases/cius 01.05_minimal_test, 01.06_minimal_test
+  technical-cases/cvd  02.01a-cvd

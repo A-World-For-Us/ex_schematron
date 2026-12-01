@@ -86,6 +86,15 @@ defmodule ExSchematron.OracleSuite do
       sch: "cdar/BR-FR-CDV-Schematron-CDAR_WARNING.sch",
       xsl: "CDAR/2xslt/BR-FR-CDV-Schematron-CDAR_WARNING.xslt",
       profiles: [:cdar]
+    },
+    # Not from FNFE: the KoSIT release ships the schematron with the XSLT it
+    # compiles to, and the KoSIT test suite the example invoices.
+    %{
+      key: :xrechnung_cii,
+      sch: "xrechnung/cii/XRechnung-CII-validation.sch",
+      xsl: "schematron/cii/XRechnung-CII-validation.xsl",
+      corpus: :kosit_xrechnung,
+      profiles: [:xrechnung_cii]
     }
   ]
 
