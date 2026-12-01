@@ -95,10 +95,14 @@ defmodule ExSchematron.OracleSuite do
   The oracle pairs, each carrying the invoice fixtures of its profiles. A file
   added to or removed from a profile directory drifts against the frozen
   manifest, which is how the corpus stays in step with what is replayed.
+
+  `xsl` is relative to the root of the pair's `corpus`, the FNFE corpus
+  (`:rfe`) unless the pair says otherwise.
   """
   def pairs do
     Enum.map(@pairs, fn pair ->
       pair
+      |> Map.put_new(:corpus, :rfe)
       |> Map.delete(:profiles)
       |> Map.put(:invoices, Enum.flat_map(pair.profiles, &profile_invoices/1))
     end)
