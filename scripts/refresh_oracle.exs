@@ -1,7 +1,8 @@
 # Regenerates the frozen Saxon verdict manifests for every oracle pair.
-# Requires Java, the Saxon jars in tools/, and the FNFE corpus fetched by
-# scripts/fetch_rfe_corpus.sh. Runs in the test environment, where the oracle
-# support modules are compiled:
+# Requires Java, the Saxon jars in tools/, and the reference XSLTs of the pairs
+# refreshed: the FNFE corpus fetched by scripts/fetch_rfe_corpus.sh, and for
+# xrechnung_cii the KoSIT release fetched by scripts/fetch_kosit_xrechnung.sh.
+# Runs in the test environment, where the oracle support modules are compiled:
 #
 #   MIX_ENV=test mix run scripts/refresh_oracle.exs [pair_key ...]
 #
@@ -12,9 +13,19 @@ alias ExSchematron.FrozenCorpus
 alias ExSchematron.OracleSuite
 alias ExSchematron.Xml
 
-corpus = System.get_env("RFE_SPECS") || "tools/rfe/FNFE_RFE_INVOICE"
+# Where each corpus of reference XSLTs lives: {env var overriding the root,
+# default root, script fetching it}.
+corpora = %{
+  rfe: {"RFE_SPECS", "tools/rfe/FNFE_RFE_INVOICE", "scripts/fetch_rfe_corpus.sh"},
+  kosit_xrechnung: {"KOSIT_XRECHNUNG_DIR", "tools/kosit-xrechnung", "scripts/fetch_kosit_xrechnung.sh"}
+}
 
-File.dir?(corpus) || raise "#{corpus} is missing; run scripts/fetch_rfe_corpus.sh or set RFE_SPECS"
+corpus_root = fn corpus ->
+  {env_var, default, fetch_script} = Map.fetch!(corpora, corpus)
+  root = System.get_env(env_var) || default
+  File.dir?(root) || raise "#{root} is missing; run #{fetch_script} or set #{env_var}"
+  root
+end
 
 classpath =
   ["Saxon-HE-12.10.jar", "xmlresolver-5.2.2.jar", "xmlresolver-5.2.2-data.jar"]
@@ -41,6 +52,9 @@ end
 selected = System.argv() |> Enum.map(&String.to_atom/1) |> MapSet.new()
 pairs = Enum.filter(OracleSuite.pairs(), fn pair -> MapSet.size(selected) == 0 or pair.key in selected end)
 
+# Fail before any Saxon run if a corpus the selected pairs need is missing.
+roots = pairs |> Enum.map(& &1.corpus) |> Enum.uniq() |> Map.new(fn corpus -> {corpus, corpus_root.(corpus)} end)
+
 failures =
   Enum.flat_map(pairs, fn pair ->
     work_dir = Path.join(System.tmp_dir!(), "ex_schematron_oracle_#{pair.key}")
@@ -53,7 +67,7 @@ failures =
     mutants = OracleSuite.mutants(pair)
     for {name, xml} <- mutants, do: File.write!(Path.join(mutants_dir, name <> ".xml"), xml)
 
-    xsl = Path.join(corpus, pair.xsl)
+    xsl = Path.join(Map.fetch!(roots, pair.corpus), pair.xsl)
     IO.puts("#{pair.key}: #{length(mutants)} documents through Saxon (#{Path.basename(xsl)})...")
 
     {output, status} =

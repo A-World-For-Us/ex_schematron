@@ -86,6 +86,15 @@ defmodule ExSchematron.OracleSuite do
       sch: "cdar/BR-FR-CDV-Schematron-CDAR_WARNING.sch",
       xsl: "CDAR/2xslt/BR-FR-CDV-Schematron-CDAR_WARNING.xslt",
       profiles: [:cdar]
+    },
+    # Not from FNFE: the KoSIT release ships the schematron with the XSLT it
+    # compiles to, and the KoSIT test suite the example invoices.
+    %{
+      key: :xrechnung_cii,
+      sch: "xrechnung/cii/XRechnung-CII-validation.sch",
+      xsl: "schematron/cii/XRechnung-CII-validation.xsl",
+      corpus: :kosit_xrechnung,
+      profiles: [:xrechnung_cii]
     }
   ]
 
@@ -95,10 +104,14 @@ defmodule ExSchematron.OracleSuite do
   The oracle pairs, each carrying the invoice fixtures of its profiles. A file
   added to or removed from a profile directory drifts against the frozen
   manifest, which is how the corpus stays in step with what is replayed.
+
+  `xsl` is relative to the root of the pair's `corpus`, the FNFE corpus
+  (`:rfe`) unless the pair says otherwise.
   """
   def pairs do
     Enum.map(@pairs, fn pair ->
       pair
+      |> Map.put_new(:corpus, :rfe)
       |> Map.delete(:profiles)
       |> Map.put(:invoices, Enum.flat_map(pair.profiles, &profile_invoices/1))
     end)

@@ -48,7 +48,8 @@ of Saxon-HE (running each schematron's reference XSLT) frozen per schematron in
 does:
 
 ```
-./scripts/fetch_rfe_corpus.sh              # reference XSLTs, into gitignored tools/rfe/
+./scripts/fetch_rfe_corpus.sh              # FNFE reference XSLTs, into gitignored tools/rfe/
+./scripts/fetch_kosit_xrechnung.sh         # KoSIT XRechnung XSLT, into gitignored tools/kosit-xrechnung/
 MIX_ENV=test mix run scripts/refresh_oracle.exs [pair_key ...]
 ```
 
@@ -81,9 +82,15 @@ nothing.
 [KoSIT XRechnung](https://github.com/itplr-kosit/xrechnung-schematron) CII
 schematron, verbatim from a release (see its `VERSION`). It is compiled as
 released, include of `common.sch` and uncalled PEPPOL helpers included, and
-spot-checked on the rules that depend on them (`BR-DE-19`/`20`, the mod-97 IBAN
-check; `BR-DE-21`, the specification identifier). It is not replayed against
-Saxon.
+replayed against Saxon as the `xrechnung_cii` pair. The reference is the XSLT
+the same KoSIT release ships, and the invoices are 26 CII instances of the
+[KoSIT XRechnung test suite](https://github.com/itplr-kosit/xrechnung-testsuite)
+(which ones, and why, in `test/fixtures/invoices/xrechnung_cii/VERSION`).
+
+Its mutants make 54 of the schematron's 74 check ids fail at least once,
+`BR-DE-20` (the mod-97 IBAN check) included. The other 20 are never broken by a
+mutation, so they are only checked where they pass. `test/ex_schematron/xrechnung_test.exs`
+also spot-checks `BR-DE-19`/`20` and `BR-DE-21` on hand-written invoices.
 
 ### ISO conformance corpus
 

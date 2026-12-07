@@ -7,6 +7,7 @@ date:    2026-09-02
 
 Copied verbatim from schematron/ in the release zip, keeping its layout:
 cii/XRechnung-CII-validation.sch includes ../common.sch. Apache-2.0, see LICENSE.
-Not replayed against Saxon: test/ex_schematron/xrechnung_test.exs checks that
-it compiles as released and spot-checks the rules that depend on common.sch
-and on xr:checkIBAN.
+Replayed against Saxon as the xrechnung_cii oracle pair, with the reference
+XSLT the same release ships (schematron/cii/XRechnung-CII-validation.xsl, not
+vendored: scripts/fetch_kosit_xrechnung.sh) and the invoices in
+test/fixtures/invoices/xrechnung_cii/.
